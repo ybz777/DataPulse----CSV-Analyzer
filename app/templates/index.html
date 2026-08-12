@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}DataPulse — Upload{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>DATA PULSE</h1>
+    <p class="subtitle">Automated Data Quality &amp; Analytics</p>
+    <p class="description">
+        Upload a CSV and instantly understand its structure, quality, statistics, and anomalies.
+    </p>
+</section>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<section class="upload-section">
+    <form action="/upload" method="post" enctype="multipart/form-data" class="upload-form" id="upload-form">
+        <div class="upload-dropzone" id="dropzone">
+            <div class="upload-icon">📊</div>
+            <p class="upload-text">Drag &amp; drop your CSV file here</p>
+            <p class="upload-hint">or click to browse (max 20 MB)</p>
+            <input type="file" name="file" id="file-input" accept=".csv" required>
+            <p class="file-name" id="file-name"></p>
+        </div>
+        <button type="submit" class="btn btn-primary" id="analyze-btn">Analyze Dataset</button>
+    </form>
+</section>
+
+<section class="features-grid">
+    <div class="feature-card">
+        <h3>Schema Profiling</h3>
+        <p>Automatic column type inference, null analysis, and distribution summaries.</p>
+    </div>
+    <div class="feature-card">
+        <h3>Quality Scoring</h3>
+        <p>Deterministic checks for missing data, duplicates, and suspicious values.</p>
+    </div>
+    <div class="feature-card">
+        <h3>Anomaly Detection</h3>
+        <p>IQR-based outlier identification with explainable bounds.</p>
+    </div>
+</section>
+{% endblock %}

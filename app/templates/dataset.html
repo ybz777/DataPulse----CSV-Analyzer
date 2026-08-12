@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}DataPulse — {{ dataset.filename }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ dataset.filename }}</h1>
+        <p class="meta">Uploaded {{ dataset.uploaded_at.strftime('%Y-%m-%d %H:%M UTC') }} · Dataset #{{ dataset.id }}</p>
+    </div>
+    <a href="/datasets/{{ dataset.id }}/report" class="btn btn-primary">Generate Report</a>
+</div>
+
+<!-- Dataset Overview -->
+<section class="section">
+    <h2>Dataset Overview</h2>
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <span class="metric-value">{{ profile.row_count | int }}</span>
+            <span class="metric-label">Rows</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-value">{{ profile.column_count }}</span>
+            <span class="metric-label">Columns</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-value">{{ profile.duplicate_row_count }}</span>
+            <span class="metric-label">Duplicate Rows</span>
+        </div>
+        <div class="metric-card quality-score-card">
+            <span class="metric-value score-{{ quality.interpretation | lower | replace(' ', '-') }}">{{ quality.quality_score }}</span>
+            <span class="metric-label">Quality Score</span>
+            <span class="badge badge-{{ quality.interpretation | lower | replace(' ', '-') }}">{{ quality.interpretation }}</span>
+        </div>
+    </div>
+</section>
+
+<!-- Data Quality -->
+<section class="section">
+    <h2>Data Quality</h2>
+    <div class="quality-layout">
+        <div class="card quality-gauge">
+            <canvas id="quality-gauge-chart" width="200" height="200"
+                data-score="{{ quality.quality_score }}"></canvas>
+            <p class="completeness">Completeness: {{ quality.completeness_percentage }}%</p>
+        </div>
+        <div class="card issues-card">
+            <h3>Issues ({{ quality.issues | length }})</h3>
+            {% if quality.issues %}
+            <ul class="issue-list">
+                {% for issue in quality.issues %}
+                <li class="issue-item">
+                    <span class="badge badge-{{ issue.severity }}">{{ issue.severity }}</span>
+                    <span class="issue-category">{{ issue.category }}</span>
+                    <p>{{ issue.message }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-state">No quality issues detected.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card chart-card">
+        <h3>Missing Values by Column</h3>
+        <canvas id="missing-values-chart"
+            data-columns='{{ profile.columns | map(attribute="name") | list | tojson }}'
+            data-null-pcts='{{ profile.columns | map(attribute="null_percentage") | list | tojson }}'></canvas>
+    </div>
+</section>
+
+<!-- Column Profile -->
+<section class="section">
+    <h2>Column Profile</h2>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Column</th>
+                        <th>Type</th>
+                        <th>Null %</th>
+                        <th>Unique</th>
+                        <th>Min</th>
+                        <th>Max</th>
+                        <th>Mean</th>
+                        <th>Median</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col in profile.columns %}
+                    <tr>
+                        <td><strong>{{ col.name }}</strong></td>
+                        <td><span class="type-badge">{{ col.inferred_type }}</span></td>
+                        <td>{{ col.null_percentage }}%</td>
+                        <td>{{ col.unique_count }}</td>
+                        <td>{{ col.min_value if col.min_value is not none else (col.min_date or '—') }}</td>
+                        <td>{{ col.max_value if col.max_value is not none else (col.max_date or '—') }}</td>
+                        <td>{{ col.mean if col.mean is not none else '—' }}</td>
+                        <td>{{ col.median if col.median is not none else '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics -->
+<section class="section">
+    <h2>Statistics</h2>
+    {% if statistics.insights %}
+    <div class="card insights-card">
+        <h3>Key Insights</h3>
+        <ul class="insights-list">
+            {% for insight in statistics.insights %}
+            <li>{{ insight }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="charts-row">
+        {% if statistics.numeric_columns %}
+        <div class="card chart-card">
+            <h3>Numeric Summary (Mean)</h3>
+            <canvas id="numeric-summary-chart"
+                data-columns='{{ statistics.numeric_columns.keys() | list | tojson }}'
+                data-means='{{ statistics.numeric_columns.values() | map(attribute="mean") | list | tojson }}'></canvas>
+        </div>
+        {% endif %}
+
+        {% if statistics.correlations %}
+        <div class="card chart-card">
+            <h3>Correlation Matrix</h3>
+            <canvas id="correlation-chart"
+                data-correlations='{{ statistics.correlations | tojson }}'
+                data-numeric-cols='{{ statistics.numeric_columns.keys() | list | tojson }}'></canvas>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Anomalies -->
+<section class="section">
+    <h2>Anomalies</h2>
+    {% if anomalies.columns %}
+    <div class="card table-card">
+        <p class="summary-text">{{ anomalies.total_outliers }} total outliers detected across {{ anomalies.columns | length }} column(s).</p>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Column</th>
+                        <th>Outliers</th>
+                        <th>Percentage</th>
+                        <th>Lower Bound</th>
+                        <th>Upper Bound</th>
+                        <th>Examples</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col in anomalies.columns %}
+                    <tr>
+                        <td><strong>{{ col.column }}</strong></td>
+                        <td>{{ col.outlier_count }}</td>
+                        <td>{{ col.outlier_percentage }}%</td>
+                        <td>{{ col.lower_bound }}</td>
+                        <td>{{ col.upper_bound }}</td>
+                        <td>
+                            {% for ex in col.examples %}
+                            <span class="example-tag">{{ ex.value }}</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <p class="empty-state">No significant outliers detected in numeric columns.</p>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Recommendations -->
+<section class="section">
+    <h2>Recommendations</h2>
+    <div class="card">
+        <ul class="recommendations-list">
+            {% for rec in recommendations %}
+            <li>{{ rec }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        initDashboardCharts();
+    });
+</script>
+{% endblock %}
