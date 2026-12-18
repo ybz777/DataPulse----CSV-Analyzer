@@ -4,42 +4,59 @@
 
 {% block content %}
 <section class="hero">
-    <h1>DATA PULSE</h1>
-    <p class="subtitle">Automated Data Quality &amp; Analytics</p>
+    <h1>DataPulse</h1>
+    <p class="subtitle">Automated data quality and analytics</p>
     <p class="description">
-        Upload a CSV and instantly understand its structure, quality, statistics, and anomalies.
+        Upload a CSV to review its structure, quality, statistics, and anomalies.
     </p>
 </section>
 
 {% if error %}
-<div class="alert alert-error">{{ error }}</div>
+<div class="alert alert-error" role="alert">
+    <p class="alert-title">Could not analyze this file</p>
+    <p>{{ error }}</p>
+    <p class="alert-hint">Choose the CSV again to retry.</p>
+</div>
 {% endif %}
 
 <section class="upload-section">
     <form action="/upload" method="post" enctype="multipart/form-data" class="upload-form" id="upload-form">
         <div class="upload-dropzone" id="dropzone">
-            <div class="upload-icon">📊</div>
-            <p class="upload-text">Drag &amp; drop your CSV file here</p>
-            <p class="upload-hint">or click to browse (max 20 MB)</p>
-            <input type="file" name="file" id="file-input" accept=".csv" required>
-            <p class="file-name" id="file-name"></p>
+            <div class="upload-prompt" id="upload-prompt">
+                <p class="upload-kicker">CSV dataset</p>
+                <p class="upload-text">Drop a file here, or click to browse</p>
+                <p class="upload-hint">.csv only · 20 MB maximum</p>
+            </div>
+            <div class="upload-selected" id="upload-selected" hidden>
+                <div class="file-meta">
+                    <p class="file-kicker">Selected file</p>
+                    <p class="file-name" id="file-name"></p>
+                    <p class="file-size" id="file-size"></p>
+                </div>
+                <div class="file-actions">
+                    <button type="button" class="btn btn-secondary btn-small" id="replace-file">Replace</button>
+                    <button type="button" class="btn btn-ghost btn-small" id="clear-file">Remove</button>
+                </div>
+            </div>
+            <input type="file" name="file" id="file-input" accept=".csv,text/csv" required aria-label="CSV file">
         </div>
+        <p class="upload-feedback" id="upload-feedback" role="status" aria-live="polite"></p>
         <button type="submit" class="btn btn-primary" id="analyze-btn">Analyze Dataset</button>
     </form>
 </section>
 
-<section class="features-grid">
+<section class="features-grid" aria-label="What the analysis includes">
     <div class="feature-card">
-        <h3>Schema Profiling</h3>
-        <p>Automatic column type inference, null analysis, and distribution summaries.</p>
+        <h3>Schema profiling</h3>
+        <p>Column types, nulls, and distribution summaries from the uploaded file.</p>
     </div>
     <div class="feature-card">
-        <h3>Quality Scoring</h3>
-        <p>Deterministic checks for missing data, duplicates, and suspicious values.</p>
+        <h3>Quality scoring</h3>
+        <p>Rule-based checks for missing data, duplicates, and suspicious values.</p>
     </div>
     <div class="feature-card">
-        <h3>Anomaly Detection</h3>
-        <p>IQR-based outlier identification with explainable bounds.</p>
+        <h3>Anomaly detection</h3>
+        <p>IQR outlier bounds with example values from numeric columns.</p>
     </div>
 </section>
 {% endblock %}

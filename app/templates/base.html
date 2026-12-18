@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}DataPulse{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261217">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     {% block head %}{% endblock %}
 </head>
@@ -15,10 +15,10 @@
                 <span class="brand-icon">◆</span> DataPulse
             </a>
             <div class="nav-links">
-                <a href="/">Upload</a>
+                <a href="/" {% if request.url.path == '/' %}class="is-active" aria-current="page"{% endif %}>Upload</a>
                 {% if dataset is defined %}
-                <a href="/datasets/{{ dataset.id }}">Dashboard</a>
-                <a href="/datasets/{{ dataset.id }}/report">Report</a>
+                <a href="/datasets/{{ dataset.id }}" {% if request.url.path == '/datasets/' ~ (dataset.id|string) %}class="is-active" aria-current="page"{% endif %}>Dashboard</a>
+                <a href="/datasets/{{ dataset.id }}/report" {% if request.url.path.endswith('/report') %}class="is-active" aria-current="page"{% endif %}>Report</a>
                 {% endif %}
             </div>
         </div>
@@ -32,7 +32,7 @@
         <p>DataPulse — Automated Data Quality &amp; Analytics</p>
     </footer>
 
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/app.js?v=20261218b"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
